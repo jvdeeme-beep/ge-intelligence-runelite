@@ -11,8 +11,10 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
@@ -21,6 +23,7 @@ import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.GrandExchangeOffer;
 import net.runelite.api.GrandExchangeOfferState;
+import net.runelite.api.WorldType;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.GrandExchangeOfferChanged;
@@ -32,6 +35,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.RuneScapeProfileType;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
@@ -63,6 +67,9 @@ public class GeIntelligencePlugin extends Plugin
 
 	private static final String NORMAL = "6b4fc9";
 	private static final String ALERT = "d0450c";
+
+	private static final int MEMBER_SLOTS = 8;
+	private static final int FREE_SLOTS = 3;
 
 	private static final int OK = 200;
 	private static final int NOT_LINKED = 401;
@@ -104,6 +111,9 @@ public class GeIntelligencePlugin extends Plugin
 	@Inject
 	private ClientThread clientThread;
 
+	@Inject
+	private ItemManager itemManager;
+
 	private final OfferTracker tracker = new OfferTracker();
 
 	private int ticks;
@@ -119,6 +129,7 @@ public class GeIntelligencePlugin extends Plugin
 	private NavigationButton button;
 	/** The buy offer on the screen, and when we ask again for its price. */
 	private int buying;
+	private boolean slotsChanged;
 	private int buyingAt;
 	private int panelAt;
 	private volatile Call panelCall;
@@ -198,6 +209,7 @@ public class GeIntelligencePlugin extends Plugin
 		}
 		tracker.update(event.getSlot(), event.getOffer(), ticks >= SETTLE_TICKS, followed());
 		sendAt = Math.max(SETTLE_TICKS, ticks + COLLECT_TICKS);
+		slotsChanged = true;
 	}
 
 	@Subscribe
@@ -230,6 +242,12 @@ public class GeIntelligencePlugin extends Plugin
 			{
 				tracker.update(slot, offers[slot], false, followed());
 			}
+			slotsChanged = true;
+		}
+		if (slotsChanged && ticks >= SETTLE_TICKS)
+		{
+			slotsChanged = false;
+			showSlots();
 		}
 		if (ticks >= panelAt || panelAt > ticks + PANEL_TICKS)
 		{
@@ -257,6 +275,25 @@ public class GeIntelligencePlugin extends Plugin
 		sendAt = ticks + HEARTBEAT_TICKS;
 		busy = true;
 		call = api.sendOffers(config.token(), body, this::afterOffers);
+	}
+
+	/** The panel shows the slots straight from the game, so they are never behind. */
+	private void showSlots()
+	{
+		final GrandExchangeOffer[] offers = client.getGrandExchangeOffers();
+		if (offers == null || RuneScapeProfileType.getCurrent(client) != RuneScapeProfileType.STANDARD)
+		{
+			SwingUtilities.invokeLater(() -> panel.setSlots(null));
+			return;
+		}
+		final int count = client.getWorldType().contains(WorldType.MEMBERS) ? MEMBER_SLOTS : FREE_SLOTS;
+		final List<Slot> slots = new ArrayList<>();
+		for (int i = 0; i < Math.min(count, offers.length); i++)
+		{
+			final boolean empty = offers[i] == null || offers[i].getState() == GrandExchangeOfferState.EMPTY || offers[i].getItemId() <= 0;
+			slots.add(empty ? null : new Slot(offers[i], itemManager.getItemComposition(offers[i].getItemId()).getName()));
+		}
+		SwingUtilities.invokeLater(() -> panel.setSlots(slots));
 	}
 
 	/** The player opened a buy offer: look up what we recommend for that item. */

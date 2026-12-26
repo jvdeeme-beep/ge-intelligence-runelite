@@ -7,6 +7,8 @@ class Overview
 {
 	List<Flip> running;
 	Today today;
+	/** The profit of the last 7 days, today last. */
+	long[] week;
 
 	static class Flip
 	{
@@ -15,6 +17,7 @@ class Overview
 		String name;
 		long qty;
 		String stage;
+		long since;
 		long buy;
 		long sell;
 		long profit;
@@ -22,6 +25,8 @@ class Overview
 		boolean gone;
 		Advice advice;
 		Progress progress;
+		/** Its slot in the game, or null when it is somewhere else, like on another character. */
+		Integer slot;
 	}
 
 	static class Progress

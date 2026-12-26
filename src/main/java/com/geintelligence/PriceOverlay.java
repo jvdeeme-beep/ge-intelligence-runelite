@@ -15,7 +15,6 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
-import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -27,7 +26,7 @@ class PriceOverlay extends Overlay
 	private static final int NOTHING = -1;
 	private static final int PADDING = 7;
 	private static final int GAP = 4;
-	private static final Color BACKGROUND = new Color(30, 30, 30, 235);
+	private static final Color BACKGROUND = new Color(26, 22, 48, 240);
 
 	private final Client client;
 	private final GeIntelligenceConfig config;
@@ -88,7 +87,7 @@ class PriceOverlay extends Overlay
 			if (b != null && item == bidItem)
 			{
 				draw(graphics, window.getBounds(), String.format(Locale.US, "Buy %,d for %,d each", b.qty, b.price),
-					String.format(Locale.US, "Then sell for %,d each, %s GP after tax", b.sell, signed(b.profit)));
+					String.format(Locale.US, "Then sell for %,d each, %s GP after tax", b.sell, Style.signed(b.profit)));
 			}
 			return null;
 		}
@@ -96,14 +95,9 @@ class PriceOverlay extends Overlay
 		if (ask != null)
 		{
 			draw(graphics, window.getBounds(), String.format(Locale.US, "Sell for %,d each", ask.price),
-				String.format(Locale.US, "%,d from your flip, %s GP after tax", ask.qty, signed(ask.profit)));
+				String.format(Locale.US, "%,d from your flip, %s GP after tax", ask.qty, Style.signed(ask.profit)));
 		}
 		return null;
-	}
-
-	private static String signed(long n)
-	{
-		return String.format(Locale.US, "%s%,d", n > 0 ? "+" : "", n);
 	}
 
 	private Ask find(int item)
@@ -132,13 +126,13 @@ class PriceOverlay extends Overlay
 
 		graphics.setColor(BACKGROUND);
 		graphics.fillRect(x, y, width, height);
-		graphics.setColor(ColorScheme.GRAND_EXCHANGE_ALCH);
+		graphics.setColor(Style.GOLD);
 		graphics.setStroke(new BasicStroke(1));
 		graphics.drawRect(x, y, width - 1, height - 1);
 		graphics.setFont(big);
 		graphics.drawString(price, x + (width - graphics.getFontMetrics(big).stringWidth(price)) / 2, y + PADDING + graphics.getFontMetrics(big).getAscent());
 		graphics.setFont(small);
-		graphics.setColor(Color.WHITE);
+		graphics.setColor(Style.INK);
 		graphics.drawString(profit, x + (width - graphics.getFontMetrics(small).stringWidth(profit)) / 2, y + PADDING + bigHeight + graphics.getFontMetrics(small).getAscent());
 	}
 }
